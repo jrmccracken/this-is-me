@@ -44,7 +44,10 @@ window.THIS_IS_ME_HUBSPOT = {
       return { result: "success", msg: "opened" };
     });
   }
+  function wire() {
   document.querySelectorAll("[data-hubspot-form='newsletter']").forEach((slot) => {
+    if (slot.dataset.wired) return;
+    slot.dataset.wired = "1";
     const form = slot.querySelector("form");
     const message = slot.querySelector(".success");
     if (!form) return;
@@ -59,7 +62,7 @@ window.THIS_IS_ME_HUBSPOT = {
       const mc = (window.THIS_IS_ME_MAILCHIMP || {}).mailchimpAction;
       if (mc) {
         mailchimp(mc, input.value.trim()).then((r) => {
-          if (r.result === "success" || /already subscribed/i.test(r.msg || "")) { form.reset(); show("Thank you – you’re on the list."); }
+          if (r.result === "success" || /already subscribed/i.test(r.msg || "")) { form.reset(); show("Thank you – you’re on the list."); document.dispatchEvent(new CustomEvent("tim:subscribed")); }
           else { console.error("Mailchimp:", r.msg); show("Sorry, that didn’t go through. Please check your email address and try again."); }
         }).catch((err) => { console.error("Newsletter sign-up failed:", err); show("Sorry, that didn’t go through. Please try again in a moment."); })
           .finally(() => { button.disabled = false; });
@@ -85,6 +88,7 @@ window.THIS_IS_ME_HUBSPOT = {
         if (!res.ok) throw new Error((data.errors && data.errors[0] && data.errors[0].message) || res.status);
         form.reset();
         show("Thank you – you’re on the list.");
+        document.dispatchEvent(new CustomEvent("tim:subscribed"));
       } catch (err) {
         console.error("Newsletter sign-up failed:", err);
         show("Sorry, that didn’t go through. Please check your email address and try again.");
@@ -93,4 +97,7 @@ window.THIS_IS_ME_HUBSPOT = {
       }
     });
   });
+  }
+  window.TIM_wireNewsletter = wire;
+  wire();
 })();

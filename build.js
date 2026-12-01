@@ -20,7 +20,7 @@ const ROOT = __dirname;
 const SRC = path.join(ROOT, "src");
 const OUT = path.join(ROOT, "dist");
 const POSTS = path.join(ROOT, "content", "posts");
-const VERSION = "48";
+const VERSION = "49";
 
 const CATEGORIES = {
   learn: "Learn",
@@ -193,7 +193,7 @@ function build() {
   // Sitemap + robots.txt for Google Search Console
   const SITE = "https://thisisme.uk";
   const today = new Date().toISOString().slice(0, 10);
-  const pages = ["/", "/work-with-emma", "/hub", "/charity", "/contact", "/privacy"]
+  const pages = ["/", "/work-with-emma", "/hub", "/charity", "/newsletter", "/contact", "/privacy"]
     .concat(posts.filter((p) => p.hasPage).map((p) => `/resources/${p.slug}`));
   const urls = pages.map((u) => `  <url><loc>${SITE}${u}</loc><lastmod>${today}</lastmod></url>`).join("\n");
   fs.writeFileSync(path.join(OUT, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`);

@@ -283,3 +283,70 @@
     })
     .catch(function(){ /* keep the fixed photos */ });
 })();
+
+/* ---- Newsletter pop-up ----
+   Shows once to new visitors after a short delay or once they scroll a bit.
+   Closed: stays hidden for 30 days. Signed up: never shown again.
+   Never on the newsletter, contact or privacy pages.
+   Add ?signup to any link (e.g. thisisme.uk/?signup) to open it straight away. */
+(function () {
+  var path = location.pathname.replace(/\.html$/, "").replace(/\/$/, "") || "/";
+  if (/^\/(newsletter|contact|contact-thanks|privacy|admin)/.test(path)) return;
+  var KEY = "tim-nl-popup", DAY = 864e5, now = Date.now();
+  var forced = /[?&]signup\b/.test(location.search);
+  var state = {};
+  try { state = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
+  if (!forced && (state.subscribed || (state.closed && now - state.closed < 30 * DAY))) return;
+  function save(k) { try { state[k] = Date.now(); localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+  var shown = false, box, lastFocus;
+  function build() {
+    box = document.createElement("div");
+    box.className = "nl-pop";
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    box.setAttribute("aria-labelledby", "nl-pop-title");
+    box.innerHTML =
+      '<div class="nl-pop-card">' +
+        '<button class="nl-pop-close" type="button" aria-label="Close">&times;</button>' +
+        '<p class="eyebrow">Sign up to our</p>' +
+        '<h2 class="deco" id="nl-pop-title"><img src="/assets/img/h-newsletter.png" alt="Newsletter"></h2>' +
+        '<p class="eyebrow tribe">To connect, to be inspired, and to find your tribe.</p>' +
+        '<div class="hubspot-slot" data-hubspot-form="newsletter">' +
+          '<form class="newsletter-form">' +
+            '<label class="sr-only" for="nl-pop-email">Email address</label>' +
+            '<input id="nl-pop-email" type="email" name="email" placeholder="Email" autocomplete="email" required>' +
+            '<button type="submit" aria-label="Sign up">&rarr;</button>' +
+          '</form>' +
+          '<p class="newsletter-consent">By signing up, you agree to receive our newsletter and other communications from This is Me. You can unsubscribe anytime. See our <a href="/privacy.html">Privacy Policy</a>.</p>' +
+          '<p class="success" role="status" aria-live="polite"></p>' +
+        '</div>' +
+      '</div>';
+    document.body.appendChild(box);
+    box.addEventListener("click", function (e) { if (e.target === box || e.target.closest(".nl-pop-close")) close(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && box.classList.contains("open")) close(); });
+    document.addEventListener("tim:subscribed", function () { save("subscribed"); if (box.classList.contains("open")) setTimeout(close, 2500); });
+    if (window.TIM_wireNewsletter) window.TIM_wireNewsletter();
+    else { var s = document.createElement("script"); s.src = "/assets/hubspot-forms.js"; document.body.appendChild(s); }
+  }
+  function open() {
+    if (shown) return; shown = true;
+    window.removeEventListener("scroll", onScroll);
+    build();
+    lastFocus = document.activeElement;
+    requestAnimationFrame(function () { box.classList.add("open"); });
+    setTimeout(function () { var i = box.querySelector("input"); if (i && matchMedia("(min-width:1001px)").matches) i.focus({ preventScroll: true }); }, 350);
+  }
+  function close() {
+    box.classList.remove("open");
+    if (!state.subscribed) save("closed");
+    setTimeout(function () { box.remove(); if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true }); }, 300);
+  }
+  function onScroll() {
+    var h = document.documentElement.scrollHeight - innerHeight;
+    if (h > 0 && scrollY / h > 0.35) open();
+  }
+  if (forced) { setTimeout(open, 400); return; }
+  setTimeout(open, 15000);
+  window.addEventListener("scroll", onScroll, { passive: true });
+})();
