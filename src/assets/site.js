@@ -285,7 +285,7 @@
 })();
 
 /* ---- Newsletter pop-up ----
-   Shows once to new visitors after a short delay or once they scroll a bit.
+   Shows to new visitors as soon as the page has loaded.
    Closed: stays hidden for 30 days. Signed up: never shown again.
    Never on the newsletter, contact or privacy pages.
    Add ?signup to any link (e.g. thisisme.uk/?signup) to open it straight away. */
@@ -346,7 +346,6 @@
     var h = document.documentElement.scrollHeight - innerHeight;
     if (h > 0 && scrollY / h > 0.35) open();
   }
-  if (forced) { setTimeout(open, 400); return; }
-  setTimeout(open, 15000);
-  window.addEventListener("scroll", onScroll, { passive: true });
+  // short pause so the page has drawn before the pop-up slides in
+  setTimeout(open, forced ? 400 : 1000);
 })();
